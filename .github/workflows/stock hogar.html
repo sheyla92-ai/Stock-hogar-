@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock del Hogar</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .container { max-width: 800px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 14px;
+    }
+    header h1 { margin: 0 0 12px 0; font-size: 1.35rem; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat {
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat small { color: var(--muted); display: block; font-size: 0.72rem; }
+    .stat strong { font-size: 1.05rem; }
+    .stat.alert strong { color: var(--danger); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      padding: 11px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    form {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    button.add-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .filter-btn {
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      padding: 6px 11px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-left: 5px solid var(--ok);
+    }
+    .item.low { border-left-color: var(--danger); background: #fffafa; }
+    .item.checked { opacity: 0.6; text-decoration: line-through; }
+
+    .item-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .check { width: 22px; height: 22px; accent-color: var(--ok); cursor: pointer; }
+
+    .item-info { flex: 1; }
+    .item-name { font-weight: 600; font-size: 0.98rem; margin-bottom: 2px; }
+    .item-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-left: 5px;
+    }
+    .badge.low { background: var(--danger-bg); color: var(--danger); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+
+    .controls { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: var(--bg);
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .qty-val { min-width: 22px; text-align: center; font-weight: 700; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 1.05rem;
+      padding: 2px;
+    }
+
+    .shop-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-success {
+      background: var(--ok);
+      color: white;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-wa {
+      background: #0f766e;
+      color: white;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      background: var(--card);
+      padding: 24px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏠 Stock del Hogar</h1>
+      <div class="summary">
+        <div class="stat">
+          <small>Productos</small>
+          <strong id="totalCount">0</strong>
+        </div>
+        <div class="stat alert">
+          <small>Por comprar</small>
+          <strong id="lowCount">0</strong>
+        </div>
+        <div class="stat alert">
+          <small>Gasto est.</small>
+          <strong id="estCost">$0</strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="stock">📦 Mi Stock</button>
+      <button type="button" class="tab-btn" data-tab="shop">🛒 Lista de compras (<span id="shopBadge">0</span>)</button>
+    </div>
+
+    <div id="tab-stock" class="tab-content active">
+      <form id="itemForm">
+        <div>
+          <label for="name">Producto</label>
+          <input type="text" id="name" placeholder="Ej: Leche" required>
+        </div>
+        <div>
+          <label for="category">Categoría</label>
+          <select id="category">
+            <option value="Heladera / Freezer">Heladera / Freezer</option>
+            <option value="Alacena / Secos">Alacena / Secos</option>
+            <option value="Limpieza">Limpieza</option>
+            <option value="Higiene">Higiene</option>
+          </select>
+        </div>
+        <div>
+          <label for="stock">Stock actual</label>
+          <input type="number" id="stock" min="0" value="1" required>
+        </div>
+        <div>
+          <label for="minStock">Mínimo (alerta)</label>
+          <input type="number" id="minStock" min="0" value="1" required>
+        </div>
+        <div>
+          <label for="price">Precio unit. ($)</label>
+          <input type="number" id="price" min="0" step="0.01" placeholder="1500" required>
+        </div>
+        <button type="submit" class="add-btn">+ Agregar</button>
+      </form>
+
+      <div class="filters">
+        <button type="button" class="filter-btn active" data-filter="Todas">Todas</button>
+        <button type="button" class="filter-btn" data-filter="Heladera / Freezer">Heladera</button>
+        <button type="button" class="filter-btn" data-filter="Alacena / Secos">Alacena</button>
+        <button type="button" class="filter-btn" data-filter="Limpieza">Limpieza</button>
+        <button type="button" class="filter-btn" data-filter="Higiene">Higiene</button>
+      </div>
+
+      <div class="list" id="productList"></div>
+    </div>
+
+    <div id="tab-shop" class="tab-content">
+      <div class="shop-actions">
+        <button type="button" class="btn-success" id="finishBtn">✅ Sumar marcados al stock</button>
+        <button type="button" class="btn-wa" id="waBtn">📋 Copiar para WhatsApp</button>
+      </div>
+      <div class="list" id="shopList"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "stockHogar_v2";
+      const CHECKED_KEY = "stockHogar_checked_v2";
+
+      const defaultItems = [
+        { id: 1, name: "Leche", category: "Heladera / Freezer", stock: 1, minStock: 2, price: 1600 },
+        { id: 2, name: "Queso cremoso", category: "Heladera / Freezer", stock: 1, minStock: 1, price: 4500 },
+        { id: 3, name: "Fideos integrales", category: "Alacena / Secos", stock: 3, minStock: 2, price: 1800 },
+        { id: 4, name: "Lavandina", category: "Limpieza", stock: 0, minStock: 1, price: 1400 }
+      ];
+
+      function loadItems() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          return Array.isArray(parsed) && parsed.length ? parsed : defaultItems.slice();
+        } catch (e) {
+          return defaultItems.slice();
+        }
+      }
+
+      function loadChecked() {
+        try {
+          const raw = localStorage.getItem(CHECKED_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      let items = loadItems();
+      let checkedIds = loadChecked();
+      let currentFilter = "Todas";
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          localStorage.setItem(CHECKED_KEY, JSON.stringify(checkedIds));
+        } catch (e) {}
+      }
+
+      function formatARS(num) {
+        return "$" + Number(num || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+      }
+
+      function qtyToBuy(item) {
+        return Math.max(1, (Number(item.minStock) + 1) - Number(item.stock));
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll(".tab-content").forEach(panel => {
+          panel.classList.toggle("active", panel.id === "tab-" + tabName);
+        });
+      }
+
+      function render() {
+        const list = document.getElementById("productList");
+        const shopList = document.getElementById("shopList");
+        list.innerHTML = "";
+        shopList.innerHTML = "";
+
+        const toBuyItems = items.filter(i => Number(i.stock) <= Number(i.minStock));
+        const estCost = toBuyItems.reduce((sum, i) => sum + qtyToBuy(i) * Number(i.price || 0), 0);
+
+        document.getElementById("totalCount").textContent = items.length;
+        document.getElementById("lowCount").textContent = toBuyItems.length;
+        document.getElementById("shopBadge").textContent = toBuyItems.length;
+        document.getElementById("estCost").textContent = formatARS(estCost);
+
+        const filtered = items.filter(i => currentFilter === "Todas" || i.category === currentFilter);
+        if (!filtered.length) {
+          list.innerHTML = '<div class="empty">No hay productos en esta categoría.</div>';
+        } else {
+          filtered.forEach(item => {
+            const isLow = Number(item.stock) <= Number(item.minStock);
+            const div = document.createElement("div");
+            div.className = "item " + (isLow ? "low" : "");
+            div.innerHTML =
+              '<div class="item-info">' +
+                '<div class="item-name">' + escapeHtml(item.name) +
+                  '<span class="badge ' + (isLow ? "low" : "ok") + '">' + (isLow ? "⚠️ COMPRAR" : "OK") + "</span>" +
+                "</div>" +
+                '<div class="item-meta">' + escapeHtml(item.category) + " · Mín: " + item.minStock + " · " + formatARS(item.price) + " c/u</div>" +
+              "</div>" +
+              '<div class="controls">' +
+                '<button type="button" class="qty-btn" data-action="dec" data-id="' + item.id + '">−</button>' +
+                '<span class="qty-val">' + item.stock + "</span>" +
+                '<button type="button" class="qty-btn" data-action="inc" data-id="' + item.id + '">+</button>' +
+                '<button type="button" class="icon-btn" title="Editar" data-action="edit" data-id="' + item.id + '">✏️</button>' +
+                '<button type="button" class="icon-btn" title="Eliminar" data-action="del" data-id="' + item.id + '">🗑️</button>' +
+              "</div>";
+            list.appendChild(div);
+          });
+        }
+
+        if (!toBuyItems.length) {
+          shopList.innerHTML = '<div class="empty">🎉 ¡No te falta nada! Tu stock está al día.</div>';
+        } else {
+          toBuyItems.forEach(item => {
+            const buyQty = qtyToBuy(item);
+            const isChecked = checkedIds.includes(item.id);
+            const div = document.createElement("div");
+            div.className = "item low " + (isChecked ? "checked" : "");
+            div.innerHTML =
+              '<div class="item-left">' +
+                '<input type="checkbox" class="check" data-id="' + item.id + '"' + (isChecked ? " checked" : "") + ">" +
+                '<div class="item-info">' +
+                  '<div class="item-name">' + escapeHtml(item.name) + " (x" + buyQty + ")</div>" +
+                  '<div class="item-meta">' + escapeHtml(item.category) + " · Subtotal est.: <strong>" + formatARS(buyQty * item.price) + "</strong></div>" +
+                "</div>" +
+              "</div>";
+            shopList.appendChild(div);
+          });
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+        });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentFilter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      document.getElementById("productList").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const action = btn.dataset.action;
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+
+        if (action === "inc") {
+          item.stock = Number(item.stock) + 1;
+        } else if (action === "dec") {
+          item.stock = Math.max(0, Number(item.stock) - 1);
+        } else if (action === "edit") {
+          const newPrice = prompt("Nuevo precio unitario ($):", item.price);
+          if (newPrice !== null && !Number.isNaN(Number(newPrice)) && Number(newPrice) >= 0) {
+            item.price = Number(newPrice);
+          }
+          const newMin = prompt("Nuevo stock mínimo (alerta):", item.minStock);
+          if (newMin !== null && !Number.isNaN(Number(newMin)) && Number(newMin) >= 0) {
+            item.minStock = Number(newMin);
+          }
+        } else if (action === "del") {
+          items = items.filter(i => i.id !== id);
+          checkedIds = checkedIds.filter(cid => cid !== id);
+        }
+        save();
+        render();
+      });
+
+      document.getElementById("shopList").addEventListener("change", e => {
+        if (!e.target.matches("input.check")) return;
+        const id = Number(e.target.dataset.id);
+        if (e.target.checked) {
+          if (!checkedIds.includes(id)) checkedIds.push(id);
+        } else {
+          checkedIds = checkedIds.filter(cid => cid !== id);
+        }
+        save();
+        render();
+      });
+
+      document.getElementById("finishBtn").addEventListener("click", () => {
+        if (!checkedIds.length) {
+          alert("Primero marcá con tilde los productos que ya compraste.");
+          return;
+        }
+        items.forEach(item => {
+          if (checkedIds.includes(item.id)) {
+            item.stock = Number(item.stock) + qtyToBuy(item);
+          }
+        });
+        checkedIds = [];
+        save();
+        render();
+      });
+
+      document.getElementById("waBtn").addEventListener("click", () => {
+        const toBuyItems = items.filter(i => Number(i.stock) <= Number(i.minStock));
+        if (!toBuyItems.length) {
+          alert("La lista de compras está vacía.");
+          return;
+        }
+        let total = 0;
+        let text = "🛒 *Lista de compras del hogar:*\n\n";
+        toBuyItems.forEach(item => {
+          const buyQty = qtyToBuy(item);
+          const sub = buyQty * Number(item.price || 0);
+          total += sub;
+          text += "• " + item.name + " x" + buyQty + " (" + formatARS(sub) + ")\n";
+        });
+        text += "\n💰 *Total estimado:* " + formatARS(total);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            alert("¡Lista copiada! Ahora pegala en WhatsApp.");
+          }).catch(() => prompt("Copiá este texto:", text));
+        } else {
+          prompt("Copiá este texto:", text);
+        }
+      });
+
+      document.getElementById("itemForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const name = document.getElementById("name").value.trim();
+        const category = document.getElementById("category").value;
+        const stock = Number(document.getElementById("stock").value);
+        const minStock = Number(document.getElementById("minStock").value);
+        const price = Number(document.getElementById("price").value);
+        if (!name) return;
+
+        items.unshift({ id: Date.now(), name, category, stock, minStock, price });
+        save();
+        render();
+        e.target.reset();
+        document.getElementById("stock").value = 1;
+        document.getElementById("minStock").value = 1;
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock del Hogar</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .container { max-width: 800px; margin: 0 auto; }
+
+    header {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 14px;
+    }
+    header h1 { margin: 0 0 12px 0; font-size: 1.35rem; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .stat {
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: center;
+    }
+    .stat small { color: var(--muted); display: block; font-size: 0.72rem; }
+    .stat strong { font-size: 1.05rem; }
+    .stat.alert strong { color: var(--danger); }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      padding: 11px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    form {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    button.add-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .filter-btn {
+      background: var(--card);
+      border: 1px solid #cbd5e1;
+      padding: 6px 11px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      background: var(--card);
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.04);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-left: 5px solid var(--ok);
+    }
+    .item.low { border-left-color: var(--danger); background: #fffafa; }
+    .item.checked { opacity: 0.6; text-decoration: line-through; }
+
+    .item-left { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .check { width: 22px; height: 22px; accent-color: var(--ok); cursor: pointer; }
+
+    .item-info { flex: 1; }
+    .item-name { font-weight: 600; font-size: 0.98rem; margin-bottom: 2px; }
+    .item-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      margin-left: 5px;
+    }
+    .badge.low { background: var(--danger-bg); color: var(--danger); }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); }
+
+    .controls { display: flex; align-items: center; gap: 6px; }
+    .qty-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: var(--bg);
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .qty-val { min-width: 22px; text-align: center; font-weight: 700; }
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 1.05rem;
+      padding: 2px;
+    }
+
+    .shop-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-success {
+      background: var(--ok);
+      color: white;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-wa {
+      background: #0f766e;
+      color: white;
+      border: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      background: var(--card);
+      padding: 24px;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏠 Stock del Hogar</h1>
+      <div class="summary">
+        <div class="stat">
+          <small>Productos</small>
+          <strong id="totalCount">0</strong>
+        </div>
+        <div class="stat alert">
+          <small>Por comprar</small>
+          <strong id="lowCount">0</strong>
+        </div>
+        <div class="stat alert">
+          <small>Gasto est.</small>
+          <strong id="estCost">$0</strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="stock">📦 Mi Stock</button>
+      <button type="button" class="tab-btn" data-tab="shop">🛒 Lista de compras (<span id="shopBadge">0</span>)</button>
+    </div>
+
+    <div id="tab-stock" class="tab-content active">
+      <form id="itemForm">
+        <div>
+          <label for="name">Producto</label>
+          <input type="text" id="name" placeholder="Ej: Leche" required>
+        </div>
+        <div>
+          <label for="category">Categoría</label>
+          <select id="category">
+            <option value="Heladera / Freezer">Heladera / Freezer</option>
+            <option value="Alacena / Secos">Alacena / Secos</option>
+            <option value="Limpieza">Limpieza</option>
+            <option value="Higiene">Higiene</option>
+          </select>
+        </div>
+        <div>
+          <label for="stock">Stock actual</label>
+          <input type="number" id="stock" min="0" value="1" required>
+        </div>
+        <div>
+          <label for="minStock">Mínimo (alerta)</label>
+          <input type="number" id="minStock" min="0" value="1" required>
+        </div>
+        <div>
+          <label for="price">Precio unit. ($)</label>
+          <input type="number" id="price" min="0" step="0.01" placeholder="1500" required>
+        </div>
+        <button type="submit" class="add-btn">+ Agregar</button>
+      </form>
+
+      <div class="filters">
+        <button type="button" class="filter-btn active" data-filter="Todas">Todas</button>
+        <button type="button" class="filter-btn" data-filter="Heladera / Freezer">Heladera</button>
+        <button type="button" class="filter-btn" data-filter="Alacena / Secos">Alacena</button>
+        <button type="button" class="filter-btn" data-filter="Limpieza">Limpieza</button>
+        <button type="button" class="filter-btn" data-filter="Higiene">Higiene</button>
+      </div>
+
+      <div class="list" id="productList"></div>
+    </div>
+
+    <div id="tab-shop" class="tab-content">
+      <div class="shop-actions">
+        <button type="button" class="btn-success" id="finishBtn">✅ Sumar marcados al stock</button>
+        <button type="button" class="btn-wa" id="waBtn">📋 Copiar para WhatsApp</button>
+      </div>
+      <div class="list" id="shopList"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "stockHogar_v2";
+      const CHECKED_KEY = "stockHogar_checked_v2";
+
+      const defaultItems = [
+        { id: 1, name: "Leche", category: "Heladera / Freezer", stock: 1, minStock: 2, price: 1600 },
+        { id: 2, name: "Queso cremoso", category: "Heladera / Freezer", stock: 1, minStock: 1, price: 4500 },
+        { id: 3, name: "Fideos integrales", category: "Alacena / Secos", stock: 3, minStock: 2, price: 1800 },
+        { id: 4, name: "Lavandina", category: "Limpieza", stock: 0, minStock: 1, price: 1400 }
+      ];
+
+      function loadItems() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          return Array.isArray(parsed) && parsed.length ? parsed : defaultItems.slice();
+        } catch (e) {
+          return defaultItems.slice();
+        }
+      }
+
+      function loadChecked() {
+        try {
+          const raw = localStorage.getItem(CHECKED_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      let items = loadItems();
+      let checkedIds = loadChecked();
+      let currentFilter = "Todas";
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          localStorage.setItem(CHECKED_KEY, JSON.stringify(checkedIds));
+        } catch (e) {}
+      }
+
+      function formatARS(num) {
+        return "$" + Number(num || 0).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+      }
+
+      function qtyToBuy(item) {
+        return Math.max(1, (Number(item.minStock) + 1) - Number(item.stock));
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.tab === tabName);
+        });
+        document.querySelectorAll(".tab-content").forEach(panel => {
+          panel.classList.toggle("active", panel.id === "tab-" + tabName);
+        });
+      }
+
+      function render() {
+        const list = document.getElementById("productList");
+        const shopList = document.getElementById("shopList");
+        list.innerHTML = "";
+        shopList.innerHTML = "";
+
+        const toBuyItems = items.filter(i => Number(i.stock) <= Number(i.minStock));
+        const estCost = toBuyItems.reduce((sum, i) => sum + qtyToBuy(i) * Number(i.price || 0), 0);
+
+        document.getElementById("totalCount").textContent = items.length;
+        document.getElementById("lowCount").textContent = toBuyItems.length;
+        document.getElementById("shopBadge").textContent = toBuyItems.length;
+        document.getElementById("estCost").textContent = formatARS(estCost);
+
+        const filtered = items.filter(i => currentFilter === "Todas" || i.category === currentFilter);
+        if (!filtered.length) {
+          list.innerHTML = '<div class="empty">No hay productos en esta categoría.</div>';
+        } else {
+          filtered.forEach(item => {
+            const isLow = Number(item.stock) <= Number(item.minStock);
+            const div = document.createElement("div");
+            div.className = "item " + (isLow ? "low" : "");
+            div.innerHTML =
+              '<div class="item-info">' +
+                '<div class="item-name">' + escapeHtml(item.name) +
+                  '<span class="badge ' + (isLow ? "low" : "ok") + '">' + (isLow ? "⚠️ COMPRAR" : "OK") + "</span>" +
+                "</div>" +
+                '<div class="item-meta">' + escapeHtml(item.category) + " · Mín: " + item.minStock + " · " + formatARS(item.price) + " c/u</div>" +
+              "</div>" +
+              '<div class="controls">' +
+                '<button type="button" class="qty-btn" data-action="dec" data-id="' + item.id + '">−</button>' +
+                '<span class="qty-val">' + item.stock + "</span>" +
+                '<button type="button" class="qty-btn" data-action="inc" data-id="' + item.id + '">+</button>' +
+                '<button type="button" class="icon-btn" title="Editar" data-action="edit" data-id="' + item.id + '">✏️</button>' +
+                '<button type="button" class="icon-btn" title="Eliminar" data-action="del" data-id="' + item.id + '">🗑️</button>' +
+              "</div>";
+            list.appendChild(div);
+          });
+        }
+
+        if (!toBuyItems.length) {
+          shopList.innerHTML = '<div class="empty">🎉 ¡No te falta nada! Tu stock está al día.</div>';
+        } else {
+          toBuyItems.forEach(item => {
+            const buyQty = qtyToBuy(item);
+            const isChecked = checkedIds.includes(item.id);
+            const div = document.createElement("div");
+            div.className = "item low " + (isChecked ? "checked" : "");
+            div.innerHTML =
+              '<div class="item-left">' +
+                '<input type="checkbox" class="check" data-id="' + item.id + '"' + (isChecked ? " checked" : "") + ">" +
+                '<div class="item-info">' +
+                  '<div class="item-name">' + escapeHtml(item.name) + " (x" + buyQty + ")</div>" +
+                  '<div class="item-meta">' + escapeHtml(item.category) + " · Subtotal est.: <strong>" + formatARS(buyQty * item.price) + "</strong></div>" +
+                "</div>" +
+              "</div>";
+            shopList.appendChild(div);
+          });
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (m) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+        });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentFilter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      document.getElementById("productList").addEventListener("click", e => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const action = btn.dataset.action;
+        const item = items.find(i => i.id === id);
+        if (!item) return;
+
+        if (action === "inc") {
+          item.stock = Number(item.stock) + 1;
+        } else if (action === "dec") {
+          item.stock = Math.max(0, Number(item.stock) - 1);
+        } else if (action === "edit") {
+          const newPrice = prompt("Nuevo precio unitario ($):", item.price);
+          if (newPrice !== null && !Number.isNaN(Number(newPrice)) && Number(newPrice) >= 0) {
+            item.price = Number(newPrice);
+          }
+          const newMin = prompt("Nuevo stock mínimo (alerta):", item.minStock);
+          if (newMin !== null && !Number.isNaN(Number(newMin)) && Number(newMin) >= 0) {
+            item.minStock = Number(newMin);
+          }
+        } else if (action === "del") {
+          items = items.filter(i => i.id !== id);
+          checkedIds = checkedIds.filter(cid => cid !== id);
+        }
+        save();
+        render();
+      });
+
+      document.getElementById("shopList").addEventListener("change", e => {
+        if (!e.target.matches("input.check")) return;
+        const id = Number(e.target.dataset.id);
+        if (e.target.checked) {
+          if (!checkedIds.includes(id)) checkedIds.push(id);
+        } else {
+          checkedIds = checkedIds.filter(cid => cid !== id);
+        }
+        save();
+        render();
+      });
+
+      document.getElementById("finishBtn").addEventListener("click", () => {
+        if (!checkedIds.length) {
+          alert("Primero marcá con tilde los productos que ya compraste.");
+          return;
+        }
+        items.forEach(item => {
+          if (checkedIds.includes(item.id)) {
+            item.stock = Number(item.stock) + qtyToBuy(item);
+          }
+        });
+        checkedIds = [];
+        save();
+        render();
+      });
+
+      document.getElementById("waBtn").addEventListener("click", () => {
+        const toBuyItems = items.filter(i => Number(i.stock) <= Number(i.minStock));
+        if (!toBuyItems.length) {
+          alert("La lista de compras está vacía.");
+          return;
+        }
+        let total = 0;
+        let text = "🛒 *Lista de compras del hogar:*\n\n";
+        toBuyItems.forEach(item => {
+          const buyQty = qtyToBuy(item);
+          const sub = buyQty * Number(item.price || 0);
+          total += sub;
+          text += "• " + item.name + " x" + buyQty + " (" + formatARS(sub) + ")\n";
+        });
+        text += "\n💰 *Total estimado:* " + formatARS(total);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            alert("¡Lista copiada! Ahora pegala en WhatsApp.");
+          }).catch(() => prompt("Copiá este texto:", text));
+        } else {
+          prompt("Copiá este texto:", text);
+        }
+      });
+
+      document.getElementById("itemForm").addEventListener("submit", e => {
+        e.preventDefault();
+        const name = document.getElementById("name").value.trim();
+        const category = document.getElementById("category").value;
+        const stock = Number(document.getElementById("stock").value);
+        const minStock = Number(document.getElementById("minStock").value);
+        const price = Number(document.getElementById("price").value);
+        if (!name) return;
+
+        items.unshift({ id: Date.now(), name, category, stock, minStock, price });
+        save();
+        render();
+        e.target.reset();
+        document.getElementById("stock").value = 1;
+        document.getElementById("minStock").value = 1;
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
